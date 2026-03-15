@@ -1,0 +1,198 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div @ref="editorElement" class="monaco-host" style="height:@Height"></div>
+
+@code {
+    ElementReference editorElement;
+    IJSObjectReference? module;
+    DotNetObjectReference<MonacoEditor>? dotNetReference;
+    string? editorId;
+    string? appliedValue;
+    string? appliedLanguage;
+    string? appliedTheme;
+    bool? appliedReadOnly;
+    bool initialized;
+    bool suppressValueCallback;
+
+    [Parameter]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public string Language { get; set; } = "plaintext";
+
+    [Parameter]
+    public string Theme { get; set; } = "vs-dark";
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public string Height { get; set; } = "400px";
+
+    [Parameter]
+    public EventCallback OnEditorReady { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/monacoEditor.js");
+            dotNetReference = DotNetObjectReference.Create(this);
+            editorId = $"editor_{Guid.NewGuid():N}";
+
+            await module.InvokeVoidAsync("createEditor", editorElement, editorId, new MonacoEditorOptions
+            {
+                Value = Value,
+                Language = Language,
+                Theme = Theme,
+                ReadOnly = ReadOnly
+            }, dotNetReference);
+
+            initialized = true;
+            appliedValue = Value;
+            appliedLanguage = Language;
+            appliedTheme = Theme;
+            appliedReadOnly = ReadOnly;
+
+            if (OnEditorReady.HasDelegate)
+            {
+                await OnEditorReady.InvokeAsync();
+            }
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!initialized || module is null || editorId is null)
+        {
+            return;
+        }
+
+        if (!string.Equals(appliedValue, Value, StringComparison.Ordinal))
+        {
+            suppressValueCallback = true;
+            await module.InvokeVoidAsync("setValue", editorId, Value);
+            suppressValueCallback = false;
+            appliedValue = Value;
+        }
+
+        if (!string.Equals(appliedLanguage, Language, StringComparison.Ordinal))
+        {
+            await module.InvokeVoidAsync("setLanguage", editorId, Language);
+            appliedLanguage = Language;
+        }
+
+        if (!string.Equals(appliedTheme, Theme, StringComparison.Ordinal))
+        {
+            await module.InvokeVoidAsync("setTheme", editorId, Theme);
+            appliedTheme = Theme;
+        }
+
+        if (appliedReadOnly != ReadOnly)
+        {
+            await module.InvokeVoidAsync("setReadOnly", editorId, ReadOnly);
+            appliedReadOnly = ReadOnly;
+        }
+    }
+
+    [JSInvokable]
+    public async Task HandleValueChanged(string value)
+    {
+        appliedValue = value;
+
+        if (suppressValueCallback)
+        {
+            return;
+        }
+
+        if (ValueChanged.HasDelegate)
+        {
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    public async Task FocusAsync()
+    {
+        if (module is not null && editorId is not null)
+        {
+            await module.InvokeVoidAsync("focus", editorId);
+        }
+    }
+
+    public async Task LayoutAsync()
+    {
+        if (module is not null && editorId is not null)
+        {
+            await module.InvokeVoidAsync("layout", editorId);
+        }
+    }
+
+    public async Task<string> GetValueAsync()
+    {
+        if (module is null || editorId is null)
+        {
+            return Value;
+        }
+
+        return await module.InvokeAsync<string>("getValue", editorId);
+    }
+
+    public async Task SetValueAsync(string value)
+    {
+        if (module is null || editorId is null)
+        {
+            return;
+        }
+
+        suppressValueCallback = true;
+        await module.InvokeVoidAsync("setValue", editorId, value);
+        suppressValueCallback = false;
+        appliedValue = value;
+
+        if (ValueChanged.HasDelegate)
+        {
+            await ValueChanged.InvokeAsync(value);
+        }
+    }
+
+    public async Task SelectAllAsync()
+    {
+        if (module is not null && editorId is not null)
+        {
+            await module.InvokeVoidAsync("selectAll", editorId);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null && editorId is not null)
+            {
+                await module.InvokeVoidAsync("disposeEditor", editorId);
+            }
+        }
+        catch
+        {
+        }
+
+        dotNetReference?.Dispose();
+
+        if (module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+
+    sealed class MonacoEditorOptions
+    {
+        public string Value { get; set; } = string.Empty;
+        public string Language { get; set; } = "plaintext";
+        public string Theme { get; set; } = "vs-dark";
+        public bool ReadOnly { get; set; }
+    }
+}

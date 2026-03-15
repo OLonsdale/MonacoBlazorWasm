@@ -1,0 +1,73 @@
+# Build results
+bin/
+obj/
+
+# Rider
+.idea/
+*.sln.iml
+
+# VS Code
+.vscode/
+
+# Visual Studio
+.vs/
+
+# User-specific files
+*.user
+*.userosscache
+*.suo
+
+# Dotnet
+*.dbmdl
+*.pdb
+*.cache
+*.pidb
+*.svclog
+
+# Test results
+TestResults/
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/packages/
+
+# Node (if ever used)
+node_modules/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Blazor WASM publish output
+wwwroot/_framework/
+
+# JetBrains Rider system
+.idea/**/workspace.xml
+.idea/**/tasks.xml
+.idea/**/usage.statistics.xml
+.idea/**/dictionaries
+.idea/**/shelf
+
+# Generated files
+Generated/
+
+# Coverage
+coverage/
+*.coverage
+*.coveragexml
+
+# Local config
+appsettings.Development.json
+
+# Dotnet CLI
+.dotnet/
+
+# JetBrains caches
+.idea/.idea.*
+
+# EF migrations snapshots if generated locally
+*Migrations/*.Designer.cs

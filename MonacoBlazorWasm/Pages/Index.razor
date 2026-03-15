@@ -1,0 +1,107 @@
+@page "/"
+
+<h1>Monaco editor</h1>
+
+<div class="panel controls">
+    <label>
+        Language
+        <select @bind="language">
+            @foreach (var item in languages)
+            {
+                <option value="@item">@item</option>
+            }
+        </select>
+    </label>
+
+    <label>
+        Theme
+        <select @bind="theme">
+            <option value="vs">Light</option>
+            <option value="vs-dark">Dark</option>
+            <option value="hc-black">High contrast</option>
+        </select>
+    </label>
+
+    <label class="check">
+        <input type="checkbox" @bind="readOnly" />
+        Read only
+    </label>
+
+    <button @onclick="FocusEditor">Focus</button>
+    <button @onclick="FormatSample">Load sample</button>
+    <button @onclick="SelectAll">Select all</button>
+</div>
+
+<div class="editor-card panel">
+    <MonacoEditor @ref="editor"
+                  @bind-Value="code"
+                  Language="@language"
+                  Theme="@theme"
+                  ReadOnly="@readOnly"
+                  Height="480px"
+                  OnEditorReady="EditorReady" />
+</div>
+
+<div class="panel output">
+    <div class="output-header">
+        <strong>Bound value</strong>
+        <span>@(code.Length) chars</span>
+    </div>
+    <pre>@(code)</pre>
+</div>
+
+@code {
+    MonacoEditor? editor;
+
+    string language = "csharp";
+    string theme = "vs-dark";
+    bool readOnly;
+    string code = SampleCode;
+
+    readonly string[] languages = ["csharp", "javascript", "typescript", "json", "html", "css", "sql", "markdown", "plaintext"];
+
+    async Task EditorReady()
+    {
+        if (editor is not null)
+        {
+            await editor.FocusAsync();
+        }
+    }
+
+    async Task FocusEditor()
+    {
+        if (editor is not null)
+        {
+            await editor.FocusAsync();
+        }
+    }
+
+    async Task SelectAll()
+    {
+        if (editor is not null)
+        {
+            await editor.SelectAllAsync();
+            await editor.FocusAsync();
+        }
+    }
+
+    Task FormatSample()
+    {
+        code = language switch
+        {
+            "javascript" => "const nums = [1, 2, 3];\nconst doubled = nums.map(x => x * 2);\nconsole.log(doubled);",
+            "typescript" => "type Person = { name: string; age: number };\nconst person: Person = { name: 'Oliver', age: 30 };",
+            "json" => JsonSerializer.Serialize(new { app = "MonacoBlazorWasm", framework = "net10.0", readOnly }, new JsonSerializerOptions { WriteIndented = true }),
+            "html" => "<section>\n  <h1>Hello</h1>\n  <p>Monaco inside Blazor WebAssembly.</p>\n</section>",
+            "css" => ".editor {\n  display: grid;\n  gap: 1rem;\n}",
+            "sql" => "select top 10 *\nfrom dbo.Users\norder by CreatedUtc desc;",
+            "markdown" => "# Monaco\n\n- Blazor WebAssembly\n- .NET 10\n- Two-way binding",
+            "plaintext" => "This is plain text.",
+            _ => SampleCode
+        };
+
+        return Task.CompletedTask;
+    }
+
+    const string SampleCode = "using System;\n\nnamespace Demo;\n\npublic static class Example\n{\n    public static void Main()\n    {\n        var names = new[] { \"Ada\", \"Grace\", \"Linus\" };\n\n        foreach (var name in names)\n        {\n            Console.WriteLine($\"Hello {name}\");\n        }\n    }\n}";
+}
